@@ -2,3 +2,7 @@ node_modules/
 dist/
 .env
 .wrangler/
+
+.env
+.env.local
+.env.*.local
