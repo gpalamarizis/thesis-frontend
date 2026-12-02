@@ -908,6 +908,85 @@ function AdminsTab() {
   );
 }
 
+// ==================== ΑΙΤΗΜΑΤΑ ΓΡΑΦΕΙΩΝ ====================
+// Από τον βοηθό διορθώσεων των γραφείων. Κάθε αίτημα γίνεται και issue στο
+// GitHub και στέλνεται email ειδοποίησης (ADMIN_NOTIFY_EMAIL).
+const AIT_KIND = { feature: 'Νέα λειτουργία', bug: 'Σφάλμα', data: 'Διόρθωση δεδομένων' };
+const AIT_ST = ['sent', 'in_progress', 'done', 'rejected'];
+const AIT_LABEL = { sent: 'Νέο', in_progress: 'Σε εξέλιξη', done: 'Ολοκληρώθηκε', rejected: 'Απορρίφθηκε' };
+
+function AitimataTab() {
+  const [rows, setRows] = useState([]);
+  const [filter, setFilter] = useState('open');
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [openId, setOpenId] = useState(null);
+  const [notes, setNotes] = useState({});
+
+  const load = () => {
+    setLoading(true);
+    platform.aitimata(filter).then(d => setRows(d.aitimata || [])).catch(e => setErr(e.message)).finally(() => setLoading(false));
+  };
+  useEffect(load, [filter]);
+
+  const save = async (id, body) => {
+    setErr('');
+    try { await platform.updateAitima(id, body); load(); } catch (e) { setErr(e.message); }
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+        <h2 style={{ margin: 0 }}>{_t("Αιτήματα γραφείων")} ({rows.length})</h2>
+        <select className="filter-select" value={filter} onChange={e => setFilter(e.target.value)} style={{ height: 36 }}>
+          <option value="open">{_t("Ανοιχτά")}</option>
+          <option value="done">{_t("Κλεισμένα")}</option>
+          <option value="all">{_t("Όλα")}</option>
+        </select>
+      </div>
+      {err && <div className="error">{err}</div>}
+      {loading ? <div className="empty-state">{_t("Φόρτωση...")}</div> : !rows.length ? <div className="empty-state">{_t("Κανένα αίτημα.")}</div> : (
+        <table className="table">
+          <thead><tr>
+            <th style={{ width: 140 }}>{_t("Ημερομηνία")}</th><th style={{ width: 170 }}>{_t("Οργανισμός")}</th><th style={{ width: 130 }}>{_t("Είδος")}</th>
+            <th>{_t("Τίτλος")}</th><th style={{ width: 70 }}>GitHub</th><th style={{ width: 150 }}>{_t("Κατάσταση")}</th>
+          </tr></thead>
+          <tbody>
+            {rows.map(a => (
+              <tr key={a.id}>
+                <td style={{ verticalAlign: 'top' }}>{fmtDateTime(a.sent_at)}</td>
+                <td style={{ verticalAlign: 'top' }}>{a.organization}<div style={{ fontSize: 12, color: 'var(--gray-600)' }}>{a.user_email}</div></td>
+                <td style={{ verticalAlign: 'top' }}>{_t(AIT_KIND[a.kind] || a.kind)}</td>
+                <td style={{ verticalAlign: 'top' }}>
+                  <button type="button" onClick={() => setOpenId(openId === a.id ? null : a.id)} style={{ border: 0, background: 'transparent', padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'var(--gray-800)' }}>
+                    <strong>#{a.id}</strong> {a.title} <span style={{ color: 'var(--blue-500)' }}>{openId === a.id ? '▲' : '▼'}</span>
+                  </button>
+                  {openId === a.id && (
+                    <div style={{ marginTop: 8 }}>
+                      <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, color: 'var(--gray-700)' }}>{a.body}</div>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' }}>
+                        <input placeholder={_t("Σημείωση προς το γραφείο")} value={notes[a.id] ?? a.platform_note ?? ''} onChange={e => setNotes(n => ({ ...n, [a.id]: e.target.value }))}
+                          style={{ flex: 1, height: 36, margin: 0 }} />
+                        <button className="btn btn-sm" style={{ height: 36 }} onClick={() => save(a.id, { platform_note: notes[a.id] ?? a.platform_note ?? '' })}>{_t("Αποθήκευση")}</button>
+                      </div>
+                    </div>
+                  )}
+                </td>
+                <td style={{ verticalAlign: 'top' }}>{a.github_url ? <a href={a.github_url} target="_blank" rel="noreferrer">#{a.github_url.split('/').pop()}</a> : '—'}</td>
+                <td style={{ verticalAlign: 'top' }}>
+                  <select value={a.status} onChange={e => save(a.id, { status: e.target.value })} style={{ height: 32, width: '100%' }}>
+                    {AIT_ST.map(s => <option key={s} value={s}>{_t(AIT_LABEL[s])}</option>)}
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 // ==================== MAIN ====================
 function PlatformAdmin({ user, onLogout, onOpenCaseSearch }) {
   if (!user?.is_platform_admin) {
@@ -925,6 +1004,7 @@ function PlatformAdmin({ user, onLogout, onOpenCaseSearch }) {
         { label: _t("🏷️ Πλάνα"),          content: <PlansTab /> },
         { label: '🤝 Partners',        content: <PartnersTab /> },
         { label: '👤 Co-admins',      content: <AdminsTab /> },
+        { label: _t("📨 Αιτήματα"),       content: <AitimataTab /> },
       ]} />
     </Layout>
   );

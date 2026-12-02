@@ -53,6 +53,7 @@ const menuGroups = [
       { path: '/settings/templates',     label: _t("Υποδείγματα Word"), icon: '📋' },
       { path: '/settings/subscription',  label: _t("Συνδρομή"),         icon: '💳' },
       { path: '/settings/gdpr',          label: 'GDPR',             icon: '🛡️' },
+      { path: '/settings/diorthoseis',   label: _t("Βοηθός διορθώσεων"), icon: '🛠️', owner: true },
       { path: '/lists',                  label: _t("Επεξεργασία λιστών"), icon: '⚙️' },
       { path: '/team',                   label: _t("Ομάδα (χρήστες)"),    icon: '👥' },
   ]},
@@ -137,7 +138,7 @@ function Layout({ user, onLogout, title, children, onOpenCaseSearch }) {
               {group.title && <div className="sidebar-group-title">{group.title}</div>}
               <ul className="sidebar-menu">
                 {group.items.filter(item => (!item.platformOnly || user.is_platform_admin) && (!item.finance || hasFinance(user))
-                  && (!item.ekk || user.ekkatharisi === true)).map(item => (
+                  && (!item.ekk || user.ekkatharisi === true) && (!item.owner || ['admin', 'owner'].includes(user.role))).map(item => (
                   <li key={item.path || item.href}>
                     {item.external ? (
                       <a href={item.href} target="_blank" rel="noopener noreferrer">

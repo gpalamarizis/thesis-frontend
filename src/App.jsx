@@ -41,6 +41,7 @@ import CaseAccess from './pages/CaseAccess';
 import Signup from './pages/Signup';
 import CourtsReport from './pages/Reports/CourtsReport';
 import GdprSettings from './pages/GdprSettings';
+import Diorthoseis from './pages/Diorthoseis';
 import PlatformAdmin from './pages/PlatformAdmin';
 import BulkTemplatesImport from './pages/BulkTemplatesImport';
 import ReportPending from './pages/ReportPending';
@@ -188,6 +189,7 @@ function App() {
         <Route path="/accounts" element={guard(AccountsFolder)} />
         <Route path="/ekkatharisi" element={guard(Ekkatharisi)} />
         <Route path="/settings/gdpr" element={guard(GdprSettings)} />
+        <Route path="/settings/diorthoseis" element={guard(Diorthoseis)} />
         <Route path="/platform"            element={guard(PlatformAdmin)} />
         <Route path="/invoices"     element={guard(InvoicesList)} />
         <Route path="/invoices/:id" element={guard(InvoiceEdit)} />

@@ -471,6 +471,21 @@ export const ocr = {
   extract: (documentId, kind) => api.post('/api/ocr/extract', { document_id: documentId, kind }),
 };
 
+// Βοηθός διορθώσεων (μόνο διαχειριστές γραφείου)
+export const diorthoseis = {
+  sessions:      ()               => api.get('/api/diorthoseis/sessions'),
+  session:       (id)             => api.get(`/api/diorthoseis/sessions/${id}`),
+  deleteSession: (id)             => api.delete(`/api/diorthoseis/sessions/${id}`),
+  chat:          (session_id, text) => api.post('/api/diorthoseis/chat', { session_id, text }),
+  apply:         (id)             => api.post(`/api/diorthoseis/proposals/${id}/apply`, {}),
+  reject:        (id)             => api.post(`/api/diorthoseis/proposals/${id}/reject`, {}),
+  log:           ()               => api.get('/api/diorthoseis/log'),
+  undo:          (id)             => api.post(`/api/diorthoseis/log/${id}/undo`, {}),
+  aitimata:      ()               => api.get('/api/diorthoseis/aitimata'),
+  sendAitima:    (id, body)       => api.post(`/api/diorthoseis/aitimata/${id}/send`, body || {}),
+  deleteAitima:  (id)             => api.delete(`/api/diorthoseis/aitimata/${id}`),
+};
+
 export const invoices = {
   list:      (params = '') => api.get('/api/invoices' + (params ? `?${params}` : '')),
   listByCase:(caseId)      => api.get(`/api/invoices?ypothesi_id=${caseId}`),
@@ -736,6 +751,9 @@ export const platform = {
   createOrgUser:      (id, body)        => api.post(`/api/platform/organizations/${id}/users`, body),
   updateUser:         (userId, body)    => api.patch(`/api/platform/users/${userId}`, body),
   deleteUser:         (userId)          => api.delete(`/api/platform/users/${userId}`),
+  // Αιτήματα γραφείων (βοηθός διορθώσεων)
+  aitimata:           (status)          => api.get('/api/platform/aitimata' + (status ? `?status=${status}` : '')),
+  updateAitima:       (id, body)        => api.put(`/api/platform/aitimata/${id}`, body),
 };
 
 // ==================== TEAM ====================
