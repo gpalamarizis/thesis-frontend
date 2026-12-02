@@ -754,6 +754,7 @@ export const platform = {
   // Αιτήματα γραφείων (βοηθός διορθώσεων)
   aitimata:           (status)          => api.get('/api/platform/aitimata' + (status ? `?status=${status}` : '')),
   updateAitima:       (id, body)        => api.put(`/api/platform/aitimata/${id}`, body),
+  aiUsage:            (period)          => api.get(`/api/platform/ai-usage?period=${period || 'month'}`),
 };
 
 // ==================== TEAM ====================

@@ -987,6 +987,75 @@ function AitimataTab() {
   );
 }
 
+// ==================== ΚΟΣΤΟΣ AI ====================
+// Βοηθός διορθώσεων + OCR, ανά γραφείο. Εκτίμηση από τα tokens που
+// καταγράφονται· η τελική χρέωση είναι αυτή του Anthropic Console.
+const usd = (n) => new Intl.NumberFormat('el-GR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }).format(n || 0);
+const num = (n) => new Intl.NumberFormat('el-GR').format(n || 0);
+
+function AiUsageTab() {
+  const [period, setPeriod] = useState('month');
+  const [data, setData] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    setData(null); setErr('');
+    platform.aiUsage(period).then(setData).catch(e => setErr(e.message));
+  }, [period]);
+  const rows = data?.rows || [];
+  const sum = (k) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+  const R = { textAlign: 'right', whiteSpace: 'nowrap' };
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+        <h2 style={{ margin: 0 }}>{_t("Κόστος AI ανά γραφείο")}</h2>
+        <select className="filter-select" value={period} onChange={e => setPeriod(e.target.value)} style={{ height: 36 }}>
+          <option value="month">{_t("Τρέχων μήνας")}</option>
+          <option value="prev">{_t("Προηγούμενος μήνας")}</option>
+          <option value="3m">{_t("Τελευταίοι 3 μήνες")}</option>
+          <option value="12m">{_t("Τελευταίοι 12 μήνες")}</option>
+        </select>
+      </div>
+      {err && <div className="error">{err}</div>}
+      {!data ? (!err && <div className="empty-state">{_t("Φόρτωση...")}</div>) : !rows.length ? <div className="empty-state">{_t("Καμία χρήση στην περίοδο.")}</div> : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>{_t("Οργανισμός")}</th>
+              <th style={R}>{_t("Βοηθός: κλήσεις")}</th><th style={R}>{_t("Βοηθός: tokens")}</th><th style={R}>{_t("Βοηθός")}</th>
+              <th style={R}>{_t("OCR: έγγραφα")}</th><th style={R}>OCR</th><th style={R}>{_t("Σύνολο")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.id}>
+                <td>{r.organization || `#${r.id}`}</td>
+                <td style={R}>{num(r.voithos_calls)}</td>
+                <td style={R}>{num(r.voithos_in + r.voithos_out)}</td>
+                <td style={R}>{usd(r.voithos_usd)}</td>
+                <td style={R}>{num(r.ocr_calls)}</td>
+                <td style={R}>{usd(r.ocr_usd)}</td>
+                <td style={{ ...R, fontWeight: 600 }}>{usd(r.total_usd)}</td>
+              </tr>
+            ))}
+            <tr style={{ fontWeight: 700, borderTop: '2px solid var(--gray-400)' }}>
+              <td>{_t("Σύνολο")}</td>
+              <td style={R}>{num(sum('voithos_calls'))}</td>
+              <td style={R}>{num(sum('voithos_in') + sum('voithos_out'))}</td>
+              <td style={R}>{usd(sum('voithos_usd'))}</td>
+              <td style={R}>{num(sum('ocr_calls'))}</td>
+              <td style={R}>{usd(sum('ocr_usd'))}</td>
+              <td style={R}>{usd(sum('total_usd'))}</td>
+            </tr>
+          </tbody>
+        </table>
+      )}
+      {data && <div style={{ fontSize: 13, color: 'var(--gray-600)', marginTop: 8 }}>
+        {_t("Εκτίμηση με")} ${data.price_in} / ${data.price_out} {_t("ανά εκατομμύριο tokens εισόδου / εξόδου. Η τελική χρέωση φαίνεται στο Anthropic Console.")}
+      </div>}
+    </div>
+  );
+}
+
 // ==================== MAIN ====================
 function PlatformAdmin({ user, onLogout, onOpenCaseSearch }) {
   if (!user?.is_platform_admin) {
@@ -1005,6 +1074,7 @@ function PlatformAdmin({ user, onLogout, onOpenCaseSearch }) {
         { label: '🤝 Partners',        content: <PartnersTab /> },
         { label: '👤 Co-admins',      content: <AdminsTab /> },
         { label: _t("📨 Αιτήματα"),       content: <AitimataTab /> },
+        { label: "🤖 AI",               content: <AiUsageTab /> },
       ]} />
     </Layout>
   );
